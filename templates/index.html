@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Expense Tracker — Nothing OS</title>
+
+    <!-- Fonts: Space Grotesk (display / numerics), Inter (body), IBM Plex Sans (fallback) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+        rel="stylesheet"
+    />
+
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+    <!-- Toast / inline messages -->
+    <div id="message" class="message" role="status" aria-live="polite"></div>
+
+    <div class="shell">
+        <!-- ============================ HEADER ============================ -->
+        <header class="topbar">
+            <div class="brand">
+                <span class="dot-mark" aria-hidden="true"></span>
+                <div class="brand-text">
+                    <span class="micro-label">Personal Finance / OS</span>
+                    <h1 class="brand-title">Expense<span class="thin">Tracker</span></h1>
+                </div>
+            </div>
+            <div class="topbar-meta">
+                <span class="micro-label">Today</span>
+                <span id="today-date" class="meta-value">—</span>
+            </div>
+        </header>
+
+        <main class="container">
+            <!-- ===================== DASHBOARD SUMMARY ==================== -->
+            <section class="block">
+                <div class="block-head">
+                    <h2 class="section-title">Dashboard</h2>
+                    <span class="micro-label" id="dash-scope">Current view</span>
+                </div>
+
+                <div class="stat-grid">
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="micro-label">Total Spending</span>
+                            <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8" /><path d="M21 7v6h-6" /></svg>
+                        </div>
+                        <p class="stat-value" id="stat-total">₹0</p>
+                        <span class="stat-sub micro-label">Across listed expenses</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="micro-label">Expense Count</span>
+                            <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h8M8 17h5" /></svg>
+                        </div>
+                        <p class="stat-value" id="stat-count">0</p>
+                        <span class="stat-sub micro-label">Records on screen</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="micro-label">Top Category</span>
+                            <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z" /></svg>
+                        </div>
+                        <p class="stat-value stat-value-sm" id="stat-top">—</p>
+                        <span class="stat-sub micro-label" id="stat-top-sub">No data</span>
+                    </article>
+
+                    <article class="stat-card">
+                        <div class="stat-top">
+                            <span class="micro-label">Average Expense</span>
+                            <svg class="stat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 3" /></svg>
+                        </div>
+                        <p class="stat-value" id="stat-avg">₹0</p>
+                        <span class="stat-sub micro-label">Per record</span>
+                    </article>
+                </div>
+            </section>
+
+            <!-- ===================== TWO COLUMN GRID ===================== -->
+            <div class="split">
+                <!-- ----------------------- FORM ------------------------- -->
+                <section class="card form-card">
+                    <div class="card-head">
+                        <h2 class="section-title" id="form-title">Add Expense</h2>
+                        <span class="dot-row" aria-hidden="true"></span>
+                    </div>
+
+                    <form id="expense-form" autocomplete="off">
+                        <input type="hidden" id="expense-id" />
+
+                        <div class="field">
+                            <label for="title">Title <span class="req">*</span></label>
+                            <input type="text" id="title" name="title" placeholder="e.g. Morning coffee" required />
+                        </div>
+
+                        <div class="field-row">
+                            <div class="field">
+                                <label for="amount">Amount (₹) <span class="req">*</span></label>
+                                <input type="number" id="amount" name="amount" min="0.01" step="0.01" placeholder="0.00" required />
+                            </div>
+                            <div class="field">
+                                <label for="date">Date <span class="req">*</span></label>
+                                <input type="date" id="date" name="date" required />
+                            </div>
+                        </div>
+
+                        <div class="field">
+                            <label for="category">Category <span class="req">*</span></label>
+                            <select id="category" name="category" required>
+                                {% for c in categories %}
+                                <option value="{{ c }}">{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="note">Note</label>
+                            <input type="text" id="note" name="note" placeholder="Optional" />
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" id="submit-btn" class="btn btn-primary">Add Expense</button>
+                            <button type="button" id="cancel-btn" class="btn btn-secondary hidden">Cancel</button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- ------------------ MONTHLY BREAKDOWN ----------------- -->
+                <section class="card breakdown-card">
+                    <div class="card-head">
+                        <h2 class="section-title">Monthly Breakdown</h2>
+                        <input type="month" id="summary-month-picker" class="month-picker" aria-label="Select month" />
+                    </div>
+
+                    <div class="breakdown-total">
+                        <span class="micro-label" id="summary-total-label">Total spent</span>
+                        <span class="breakdown-total-value" id="summary-total">₹0</span>
+                    </div>
+
+                    <div class="bars" id="summary-breakdown">
+                        <!-- Progress bars injected by JS -->
+                    </div>
+                </section>
+            </div>
+
+            <!-- ========================= FILTERS ========================= -->
+            <section class="card">
+                <div class="card-head">
+                    <h2 class="section-title">Filters</h2>
+                    <span class="micro-label">Combine freely</span>
+                </div>
+
+                <form id="filter-form" autocomplete="off">
+                    <div class="filter-grid">
+                        <div class="field">
+                            <label for="filter-search">Search</label>
+                            <input type="text" id="filter-search" placeholder="Title contains…" />
+                        </div>
+                        <div class="field">
+                            <label for="filter-category">Category</label>
+                            <select id="filter-category">
+                                <option value="">All categories</option>
+                                {% for c in categories %}
+                                <option value="{{ c }}">{{ c }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="filter-from">From</label>
+                            <input type="date" id="filter-from" />
+                        </div>
+                        <div class="field">
+                            <label for="filter-to">To</label>
+                            <input type="date" id="filter-to" />
+                        </div>
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Apply Filters</button>
+                        <button type="button" id="clear-filters" class="btn btn-secondary">Clear Filters</button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- ====================== EXPENSE TABLE ====================== -->
+            <section class="card table-card">
+                <div class="card-head">
+                    <h2 class="section-title">Expenses</h2>
+                    <span class="micro-label" id="table-count">0 records</span>
+                </div>
+
+                <div class="table-wrapper">
+                    <table id="expenses-table">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Amount</th>
+                                <th>Category</th>
+                                <th>Date</th>
+                                <th>Note</th>
+                                <th class="col-actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expenses-body">
+                            <!-- Rows injected by JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty state with Nothing-inspired dot grid -->
+                <div id="empty-state" class="empty-state hidden">
+                    <div class="dot-grid" aria-hidden="true"></div>
+                    <p class="empty-title">No expenses yet</p>
+                    <p class="empty-sub micro-label">Add your first expense to see it here</p>
+                </div>
+            </section>
+
+            <footer class="footer">
+                <span class="dot-row" aria-hidden="true"></span>
+                <span class="micro-label">Expense Tracker — Monochrome Edition</span>
+            </footer>
+        </main>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>
